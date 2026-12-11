@@ -98,7 +98,7 @@ h2{font:400 26px/1.1 Anton,Impact,sans-serif;margin:28px 0 12px;letter-spacing:.
     <h2>Lives analisadas</h2>
     <div id="lives" class="lives"></div>
   </section>
-  <p style="color:var(--mute);font-size:13px;margin-top:32px">Os dados vêm do repositório <code>shorts-factory</code>. A página se atualiza sozinha a cada 5 s enquanto houver execução rodando.</p>
+  <p style="color:var(--mute);font-size:13px;margin-top:32px">Os dados vêm do repositório <code>shorts-factory</code>. A página se atualiza sozinha: a cada 4 s enquanto há execução rodando e a cada 1 min no resto do tempo.</p>
 </main>
 
 <style>
@@ -145,13 +145,13 @@ const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const idOk = v => /^[\w-]{6,20}$/.test(String(v || "")) ? v : "";
-let ocupado = false, token = "", estado = null, cal = { seq: ["rdr2", "gtavi"], inicio: "2026-12-11" }, timer = null;
+let esperando = null, ocupado = false, token = "", estado = null, cal = { seq: ["rdr2", "gtavi"], inicio: "2026-12-11" }, timer = null;
 try { token = localStorage.getItem("sf_token") || ""; } catch (e) {}
 
-function msg(t, erro) { const m = $("#msg"); m.hidden = !t; m.textContent = t || ""; m.className = "aviso" + (erro ? " erro" : ""); }
+function msg(t, erro, tipo) { const m = $("#msg"); m.hidden = !t; m.textContent = t || ""; m.className = "aviso" + (erro ? " erro" : ""); m.dataset.tipo = tipo || ""; }
 
 async function gh(path, opts = {}) {
-  const r = await fetch(API + path, { ...opts, headers: { Authorization: `Bearer ${token}`, Accept: opts.accept || "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
+  const r = await fetch(API + path, { cache: "no-store", ...opts, headers: { Authorization: `Bearer ${token}`, Accept: opts.accept || "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
   if (r.status === 401) throw new Error("Token inválido ou expirado. Clique em ⚙ e cole um token novo.");
   if (r.status === 403 || r.status === 404) throw new Error("O token não tem acesso ao repositório shorts-factory (confira as permissões em ⚙).");
   if (!r.ok) throw new Error(`GitHub respondeu ${r.status}`);
@@ -159,19 +159,19 @@ async function gh(path, opts = {}) {
 }
 
 async function carregar() {
-  if (!token) { msg("Para começar, clique em ⚙ e cole o seu token do GitHub."); $("#agenda").innerHTML = ""; return; }
+  if (!token) { msg("Para começar, clique em ⚙ e cole o seu token do GitHub.", false, "carga"); $("#agenda").innerHTML = ""; return; }
   try {
     const [est, cfgTxt] = await Promise.all([
-      fetch(`${API}/contents/estado.json?ref=main&t=${Date.now()}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json" } }).then(r => { if (!r.ok) throw new Error(r.status === 401 ? "Token inválido ou expirado. Clique em ⚙." : "Não consegui ler o estado.json (confira o token em ⚙)."); return r.json(); }),
-      fetch(`${API}/contents/config.yaml?ref=main`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json" } }).then(r => r.ok ? r.text() : "")
+      fetch(`${API}/contents/estado.json?ref=main&t=${Date.now()}`, { cache: "no-store", headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json" } }).then(r => { if (!r.ok) throw new Error(r.status === 401 ? "Token inválido ou expirado. Clique em ⚙." : "Não consegui ler o estado.json (confira o token em ⚙)."); return r.json(); }),
+      fetch(`${API}/contents/config.yaml?ref=main`, { cache: "no-store", headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json" } }).then(r => r.ok ? r.text() : "")
     ]);
     estado = est;
     const seq = cfgTxt.match(/sequencia:\s*\[([^\]]*)\]/), ini = cfgTxt.match(/\n\s*inicio:\s*"(\d{4}-\d{2}-\d{2})"/);
     if (seq) cal.seq = seq[1].split(",").map(s => s.replace(/["'\s]/g, "")).filter(Boolean);
     if (ini) cal.inicio = ini[1];
-    msg("");
+    if ($("#msg").dataset.tipo === "carga") msg("");   // só apaga aviso de erro de carregamento
     desenhar();
-  } catch (e) { msg(e.message, true); }
+  } catch (e) { msg(e.message, true, "carga"); }
   execucoes();
 }
 
@@ -248,22 +248,40 @@ function desenhar() {
 
 async function execucoes() {
   if (!token) return;
+  let proxima = 60000;   // sem nada rodando: confere a cada 1 min
   try {
-    const r = await gh("/actions/runs?per_page=6");
+    const r = await gh(`/actions/runs?per_page=6&t=${Date.now()}`);
     const runs = r.workflow_runs || [];
     $("#execs").innerHTML = runs.map(x => {
-      const st = x.status !== "completed" ? ["rodando", "⏳ rodando"] : x.conclusion === "success" ? ["ok", "✔ concluída"] : ["falha", "✖ falhou"];
+      const st = x.status !== "completed" ? ["rodando", "⏳ rodando"] : x.conclusion === "success" ? ["ok", "✔ concluída"] : x.conclusion === "cancelled" ? ["falha", "⊘ cancelada"] : ["falha", "✖ falhou"];
       const quando = new Date(x.created_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
       const tipo = x.event === "schedule" ? "automática" : "manual";
       return `<div class="exec"><span class="st ${st[0]}">${st[1]}</span><span>${esc(quando)}</span><span class="small">${tipo}</span><a href="${esc(x.html_url)}" target="_blank" rel="noopener">ver detalhes</a></div>`;
     }).join("") || `<p class="small">Nenhuma execução.</p>`;
-    const rodando = runs.some(x => x.status !== "completed");
+    let rodando = runs.some(x => x.status !== "completed");
+    if (esperando) {
+      // acompanha a execução que ESTE clique criou (o GitHub leva alguns segundos para registrá-la)
+      const minha = runs.find(x => x.event === "workflow_dispatch" && new Date(x.created_at).getTime() >= esperando.desde - 20000);
+      if (!minha) {
+        if (Date.now() - esperando.desde < 120000) rodando = true;
+        else { msg(`${esperando.rotulo}: o GitHub não iniciou a execução. Tente de novo.`, true); esperando = null; }
+      } else if (minha.status !== "completed") {
+        rodando = true;
+        msg(`⏳ ${esperando.rotulo}… (${Math.round((Date.now() - esperando.desde) / 1000)} s)`);
+      } else {
+        const ok = minha.conclusion === "success";
+        msg(ok ? `✔ ${esperando.rotulo}: concluída.` : `✖ ${esperando.rotulo}: não deu certo. Clique em "ver detalhes" na execução abaixo.`, !ok);
+        esperando = null;
+        proxima = 1500;   // recarrega a agenda já com o resultado
+      }
+    }
     const mudou = rodando !== ocupado;
     ocupado = rodando;
     if (estado && mudou) desenhar(); else travar();
-    clearTimeout(timer);
-    if (rodando) timer = setTimeout(carregar, 5000);
+    if (rodando) proxima = Math.min(proxima, 4000);
   } catch (e) { $("#execs").innerHTML = `<p class="small">${esc(e.message)}</p>`; }
+  clearTimeout(timer);
+  timer = setTimeout(carregar, proxima);
 }
 
 async function disparar(inputs, texto) {
@@ -271,9 +289,10 @@ async function disparar(inputs, texto) {
   try {
     if (ocupado) { msg("Aguarde a execução atual terminar antes de pedir outra ação.", true); return; }
     await gh(`/actions/workflows/${WF}/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main", inputs }) });
+    esperando = { desde: Date.now(), rotulo: texto };
     ocupado = true; if (estado) desenhar();
-    msg(texto);
-    setTimeout(carregar, 3000);
+    msg(`⏳ ${texto}…`);
+    clearTimeout(timer); timer = setTimeout(carregar, 3000);
   } catch (e) { msg(e.message, true); }
 }
 
@@ -291,9 +310,9 @@ $("#cfg-sair").addEventListener("click", () => { token = ""; try { localStorage.
 document.querySelectorAll("[data-fechar]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
 
 $("#btn-ciclo").addEventListener("click", () => confirmar("Rodar ciclo agora?", "Procura lives novas no canal, gera os Shorts e agenda nos horários livres.", "Rodar", "b-verde",
-  () => disparar({ acao: "ciclo" }, "Ciclo iniciado. As execuções aparecem logo abaixo; a agenda atualiza quando terminar.")));
+  () => disparar({ acao: "ciclo" }, "Ciclo (procurar lives e agendar)")));
 $("#btn-textos").addEventListener("click", () => confirmar("Corrigir textos?", "Atualiza título e descrição de todos os Shorts ainda não publicados para o modelo atual.", "Atualizar", "b-verde",
-  () => disparar({ acao: "corrigir_textos" }, "Atualizando os textos no YouTube…")));
+  () => disparar({ acao: "corrigir_textos" }, "Atualização dos textos no YouTube")));
 
 let slotTroca = "";
 document.addEventListener("click", ev => {
@@ -307,17 +326,17 @@ document.addEventListener("click", ev => {
   } else if (t.dataset.aprovar) {
     const k = t.dataset.aprovar, p = estado.trocas_pendentes[k];
     confirmar("Aprovar troca?", `O Short atual "${p.antigo.titulo}" será EXCLUÍDO do canal e "${p.novo.titulo}" será agendado para ${slotTxt(k)}.`, "Aprovar e excluir o atual", "b-verde",
-      () => disparar({ acao: "aprovar_troca", slot: slotTxt(k) }, "Aplicando a troca…"));
+      () => disparar({ acao: "aprovar_troca", slot: slotTxt(k) }, `Aprovação da troca de ${slotTxt(k)}`));
   } else {
     const k = t.dataset.recusar, p = estado.trocas_pendentes[k];
     confirmar("Recusar troca?", `O substituto "${p.novo.titulo}" será excluído e o Short atual continua agendado.`, "Recusar", "b-verm",
-      () => disparar({ acao: "recusar_troca", slot: slotTxt(k) }, "Recusando a troca…"));
+      () => disparar({ acao: "recusar_troca", slot: slotTxt(k) }, `Recusa da troca de ${slotTxt(k)}`));
   }
 });
 $("#troca-ok").addEventListener("click", () => {
   const sub = document.querySelector("input[name=sub]:checked").value;
   $("#dlg-troca").close();
-  disparar({ acao: "trocar", slot: slotTxt(slotTroca), substituto: sub }, `Preparando o substituto para ${slotTxt(slotTroca)}… Em ~15 min ele aparece em "Trocas aguardando sua aprovação".`);
+  disparar({ acao: "trocar", slot: slotTxt(slotTroca), substituto: sub }, `Preparação do substituto de ${slotTxt(slotTroca)} (leva de 15 a 30 min)`);
 });
 
 carregar();
