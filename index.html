@@ -13,6 +13,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 a{color:var(--verde2)}
 button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+button:disabled{opacity:.4;cursor:not-allowed}
 button:focus-visible,input:focus-visible{outline:3px solid var(--amarelo);outline-offset:2px}
 .b-verde{background:var(--verde);color:#fff}.b-cinza{background:#2a2f35;color:var(--ink)}.b-verm{background:var(--verm);color:#fff}
 .b-verde:hover{background:#15803d}.b-cinza:hover{background:#353b42}
@@ -66,6 +67,7 @@ h2{font:400 26px/1.1 Anton,Impact,sans-serif;margin:28px 0 12px;letter-spacing:.
 </style>
 <main>
   <div id="msg" class="aviso" hidden></div>
+  <div id="fila" class="aviso" hidden style="border-color:var(--amarelo);background:#2a2614">⏳ <b>Execução em andamento.</b> Os botões ficam travados até ela terminar: o GitHub roda uma por vez e cancela ações que ficam esperando na fila. A página atualiza sozinha.</div>
 
   <section id="sec-trocas" hidden>
     <h2>🔁 Trocas aguardando sua aprovação</h2>
@@ -143,7 +145,7 @@ const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const idOk = v => /^[\w-]{6,20}$/.test(String(v || "")) ? v : "";
-let token = "", estado = null, cal = { seq: ["rdr2", "gtavi"], inicio: "2026-12-11" }, timer = null;
+let ocupado = false, token = "", estado = null, cal = { seq: ["rdr2", "gtavi"], inicio: "2026-12-11" }, timer = null;
 try { token = localStorage.getItem("sf_token") || ""; } catch (e) {}
 
 function msg(t, erro) { const m = $("#msg"); m.hidden = !t; m.textContent = t || ""; m.className = "aviso" + (erro ? " erro" : ""); }
@@ -199,12 +201,18 @@ function cartao(k, item, hora, passou, pendente) {
       ${pendente ? `<span class="pend">Troca aguardando aprovação ↑</span>` : ""}
       <div class="bts">
         ${id ? `<a href="https://studio.youtube.com/video/${id}/edit" target="_blank" rel="noopener">Abrir no Studio</a>` : ""}
-        ${!passou && !pendente ? `<button class="b-cinza" data-trocar="${esc(k)}">🔁 Trocar</button>` : ""}
+        ${!passou && !pendente ? `<button class="b-cinza" data-trocar="${esc(k)}"${ocupado ? " disabled" : ""}>🔁 Trocar</button>` : ""}
       </div>
     </div></div>`;
 }
 
+function travar() {
+  $("#fila").hidden = !ocupado;
+  ["#btn-ciclo", "#btn-textos"].forEach(q => { $(q).disabled = ocupado; });
+}
+
 function desenhar() {
+  travar();
   const ag = estado.agenda || {}, pend = estado.trocas_pendentes || {}, agora = new Date();
   const linhas = [];
   for (let i = 0; i < 14; i++) {
@@ -227,7 +235,7 @@ function desenhar() {
         <div class="bts">${ida ? `<a href="https://youtube.com/shorts/${ida}" target="_blank" rel="noopener">Assistir</a>` : ""}</div></div></div>
       <div class="slot"><div class="txt"><span class="hora">Substituto (privado)</span><span class="tit"><span class="nota">${esc(n.nota)}</span> ${esc(n.titulo)}</span>
         <div class="bts">${idn ? `<a href="https://youtube.com/shorts/${idn}" target="_blank" rel="noopener">Assistir</a>` : ""}
-        <button class="b-verde" data-aprovar="${esc(k)}">✅ Aprovar</button><button class="b-verm" data-recusar="${esc(k)}">❌ Recusar</button></div></div></div></div>`;
+        <button class="b-verde" data-aprovar="${esc(k)}"${ocupado ? " disabled" : ""}>✅ Aprovar</button><button class="b-verm" data-recusar="${esc(k)}"${ocupado ? " disabled" : ""}>❌ Recusar</button></div></div></div></div>`;
   }).join("");
 
   const regs = Object.values(estado.lives || {}).filter(r => !r.teste).sort((a, b) => String(b.analisada_em).localeCompare(String(a.analisada_em))).slice(0, 6);
@@ -250,15 +258,20 @@ async function execucoes() {
       return `<div class="exec"><span class="st ${st[0]}">${st[1]}</span><span>${esc(quando)}</span><span class="small">${tipo}</span><a href="${esc(x.html_url)}" target="_blank" rel="noopener">ver detalhes</a></div>`;
     }).join("") || `<p class="small">Nenhuma execução.</p>`;
     const rodando = runs.some(x => x.status !== "completed");
+    const mudou = rodando !== ocupado;
+    ocupado = rodando;
+    if (estado && mudou) desenhar(); else travar();
     clearTimeout(timer);
-    if (rodando) timer = setTimeout(carregar, 30000);
+    if (rodando) timer = setTimeout(carregar, 20000);
   } catch (e) { $("#execs").innerHTML = `<p class="small">${esc(e.message)}</p>`; }
 }
 
 async function disparar(inputs, texto) {
   if (!token) { abrirCfg(); return; }
   try {
+    if (ocupado) { msg("Aguarde a execução atual terminar antes de pedir outra ação.", true); return; }
     await gh(`/actions/workflows/${WF}/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main", inputs }) });
+    ocupado = true; if (estado) desenhar();
     msg(texto);
     setTimeout(carregar, 6000);
   } catch (e) { msg(e.message, true); }
