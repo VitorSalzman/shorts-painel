@@ -98,7 +98,7 @@ h2{font:400 26px/1.1 Anton,Impact,sans-serif;margin:28px 0 12px;letter-spacing:.
     <h2>Lives analisadas</h2>
     <div id="lives" class="lives"></div>
   </section>
-  <p style="color:var(--mute);font-size:13px;margin-top:32px">Os dados vêm do repositório <code>shorts-factory</code>. A página se atualiza sozinha a cada 30 s enquanto houver execução rodando.</p>
+  <p style="color:var(--mute);font-size:13px;margin-top:32px">Os dados vêm do repositório <code>shorts-factory</code>. A página se atualiza sozinha a cada 5 s enquanto houver execução rodando.</p>
 </main>
 
 <style>
@@ -262,7 +262,7 @@ async function execucoes() {
     ocupado = rodando;
     if (estado && mudou) desenhar(); else travar();
     clearTimeout(timer);
-    if (rodando) timer = setTimeout(carregar, 20000);
+    if (rodando) timer = setTimeout(carregar, 5000);
   } catch (e) { $("#execs").innerHTML = `<p class="small">${esc(e.message)}</p>`; }
 }
 
@@ -273,7 +273,7 @@ async function disparar(inputs, texto) {
     await gh(`/actions/workflows/${WF}/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main", inputs }) });
     ocupado = true; if (estado) desenhar();
     msg(texto);
-    setTimeout(carregar, 6000);
+    setTimeout(carregar, 3000);
   } catch (e) { msg(e.message, true); }
 }
 
