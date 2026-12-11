@@ -122,8 +122,9 @@ dialog input[type=password],dialog input[type=text]{width:100%;font-size:16px;pa
   <h3>Trocar Short</h3>
   <p id="troca-info" class="small"></p>
   <label class="op"><input type="radio" name="sub" value="refazer" checked><span><b>Refazer</b><br><span class="small">Mesmo momento da live, reeditado no formato atual.</span></span></label>
-  <label class="op"><input type="radio" name="sub" value="proximo"><span><b>Novo trecho</b><br><span class="small">A IA reanalisa as lives mais recentes desse jogo, gera Shorts novos e propõe o melhor que ainda não foi usado.</span></span></label>
-  <p class="small">Nada é excluído agora: o substituto é enviado como privado e aparece aqui para você aprovar ou recusar (refazer: ~15 min · novo trecho: ~30 min).</p>
+  <label class="op"><input type="radio" name="sub" value="mesma_live"><span><b>Novo trecho da mesma live</b><br><span class="small">A IA reanalisa só a live de onde saiu este Short e propõe o melhor trecho novo dela.</span></span></label>
+  <label class="op"><input type="radio" name="sub" value="proximo"><span><b>Novo trecho de qualquer live recente</b><br><span class="small">A IA reanalisa as 2 lives mais recentes desse jogo e propõe o melhor trecho que ainda não foi usado.</span></span></label>
+  <p class="small">Nada é excluído agora: o substituto é enviado como privado e aparece aqui para você aprovar ou recusar (refazer ou mesma live: ~15 min · lives recentes: ~30 min).</p>
   <div class="rod"><button class="b-cinza" data-fechar type="button">Cancelar</button><button class="b-verde" id="troca-ok" type="button">Preparar substituto</button></div>
 </dialog>
 
