@@ -86,7 +86,7 @@ h2{font:400 26px/1.1 Anton,Impact,sans-serif;margin:28px 0 12px;letter-spacing:.
 .lives{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 .live{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
 .live h3{margin:0 0 8px;font-size:15px;line-height:1.3}
-.cand{display:flex;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.cand{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:3px 0}
 .cand .nota{font-size:13px}.cand.nao .nota{background:#3a4047;color:#cfd6dc}
 </style>
   <section>
@@ -242,7 +242,7 @@ function desenhar() {
   $("#lives").innerHTML = regs.map(r => {
     const usados = new Set((r.shorts || []).map(s => s.inicio));
     const cands = [...(r.candidatos || [])].sort((a, b) => b.nota - a.nota);
-    return `<div class="live"><h3>${esc(r.titulo)}</h3>${cands.map(c => `<div class="cand${usados.has(c.inicio) ? "" : " nao"}"><span class="nota">${esc(c.nota)}</span><span>${usados.has(c.inicio) ? "✅ " : ""}${esc(c.titulo_ia || "")}</span></div>`).join("")}</div>`;
+    return `<div class="live"><h3>${esc(r.titulo)}</h3>${cands.map(c => `<div class="cand${usados.has(c.inicio) ? "" : " nao"}"><span class="nota">${esc(c.nota)}</span><span>${usados.has(c.inicio) ? "✅ " : ""}${esc(c.titulo_ia || "")}${c.o_que_acontece ? `<br><span class="small">👁 ${esc(c.o_que_acontece)}</span>` : ""}</span></div>`).join("")}</div>`;
   }).join("") || `<p class="small">Nenhuma live analisada ainda.</p>`;
 }
 
