@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel Shorts Factory</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1113;--card:#181b1f;--line:#2a2f35;--ink:#eef1f3;--mute:#9aa4ad;--verde:#16a34a;--verde2:#22c55e;--amarelo:#facc15;--verm:#ef4444;--rdr:#b45309;--gta:#db2777}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--verde2)}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amarelo);outline-offset:2px}
+.b-verde{background:var(--verde);color:#fff}.b-cinza{background:#2a2f35;color:var(--ink)}.b-verm{background:var(--verm);color:#fff}
+.b-verde:hover{background:#15803d}.b-cinza:hover{background:#353b42}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--verde);color:#fff}
+header .in{max-width:1240px;margin:auto;padding:18px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font:400 34px/1.05 Anton,Impact,sans-serif;margin:0;letter-spacing:.5px}
+header p{margin:2px 0 0;opacity:.9;font-size:14px}
+header .acoes{display:flex;gap:8px;flex-wrap:wrap}
+header .acoes button{background:#0f1113;color:#fff}
+header .acoes button.sec{background:rgba(0,0,0,.25)}
+</style>
+<header><div class="in">
+  <div><h1>SHORTS FACTORY</h1><p id="sub">@RookieDetonator · agenda de Shorts</p></div>
+  <div class="acoes">
+    <button id="btn-ciclo" title="Procura lives novas, gera e agenda Shorts">▶ Rodar ciclo agora</button>
+    <button id="btn-textos" class="sec" title="Atualiza título e descrição dos Shorts ainda não publicados">Corrigir textos</button>
+    <button id="btn-cfg" class="sec" aria-label="Configurar acesso">⚙</button>
+  </div>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:16px}
+.aviso{background:#1f2a1f;border:1px solid var(--verde);padding:12px 14px;border-radius:12px;margin-bottom:16px}
+.aviso.erro{background:#2a1717;border-color:var(--verm)}
+h2{font:400 26px/1.1 Anton,Impact,sans-serif;margin:28px 0 12px;letter-spacing:.3px}
+.dias{display:grid;gap:12px}
+.dia{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch}
+.dia .data{border-radius:12px;padding:10px 12px;color:#fff;display:flex;flex-direction:column;justify-content:center}
+.dia .data b{font:400 22px/1 Anton,Impact,sans-serif}
+.dia .data span{font-size:13px;opacity:.9}
+.rdr2{background:var(--rdr)}.gtavi{background:var(--gta)}.outro{background:#475569}
+.slot{background:var(--card);border:1px solid var(--line);border-radius:12px;display:flex;gap:10px;padding:8px;align-items:center}
+.slot.vazio{border-style:dashed;color:var(--mute);justify-content:center;font-size:14px}
+.slot.passou{opacity:.55}
+.thumb{width:62px;height:110px;border-radius:8px;flex:none;background:#000 center/cover;display:grid;place-items:center;font:400 13px Anton,sans-serif;color:#fff;text-align:center;padding:4px}
+.slot .txt{flex:1;display:flex;flex-direction:column;gap:4px}
+.slot .hora{font-size:13px;color:var(--mute)}
+.slot .tit{font-weight:700;line-height:1.25}
+.nota{display:inline-block;font:400 15px/1 Anton,sans-serif;padding:4px 7px;border-radius:6px;background:var(--amarelo);color:#111}
+.slot .bts{display:flex;gap:6px;flex-wrap:wrap}
+.slot .bts button,.slot .bts a{min-height:36px;padding:0 10px;font-size:14px;border-radius:8px;display:inline-flex;align-items:center;text-decoration:none}
+.slot .bts a{background:#2a2f35;color:var(--ink)}
+.pend{font-size:13px;color:var(--amarelo)}
+@media(max-width:720px){.dia{grid-template-columns:minmax(0,1fr)}.dia .data{flex-direction:row;gap:10px;align-items:baseline}}
+</style>
+<main>
+  <div id="msg" class="aviso" hidden></div>
+
+  <section id="sec-trocas" hidden>
+    <h2>🔁 Trocas aguardando sua aprovação</h2>
+    <div id="trocas" class="dias"></div>
+  </section>
+
+  <section>
+    <h2>Agenda dos próximos 14 dias</h2>
+    <div id="agenda" class="dias"><p style="color:var(--mute)">Carregando…</p></div>
+  </section>
+
+<style>
+.execs{display:grid;gap:8px}
+.exec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px}
+.st{font-weight:700}.st.ok{color:var(--verde2)}.st.falha{color:var(--verm)}.st.rodando{color:var(--amarelo)}
+.lives{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.live{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.live h3{margin:0 0 8px;font-size:15px;line-height:1.3}
+.cand{display:flex;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.cand .nota{font-size:13px}.cand.nao .nota{background:#3a4047;color:#cfd6dc}
+</style>
+  <section>
+    <h2>Execuções recentes</h2>
+    <div id="execs" class="execs"></div>
+  </section>
+
+  <section>
+    <h2>Lives analisadas</h2>
+    <div id="lives" class="lives"></div>
+  </section>
+  <p style="color:var(--mute);font-size:13px;margin-top:32px">Os dados vêm do repositório <code>shorts-factory</code>. A página se atualiza sozinha a cada 30 s enquanto houver execução rodando.</p>
+</main>
+
+<style>
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:520px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h3{margin:0 0 10px;font:400 24px/1.1 Anton,Impact,sans-serif}
+dialog label{display:block;margin:12px 0 4px;font-weight:600}
+dialog input[type=password],dialog input[type=text]{width:100%;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0f1113;color:var(--ink)}
+.op{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer}
+.op input{margin-top:5px;width:18px;height:18px}
+.rod{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.small{font-size:13px;color:var(--mute)}
+</style>
+<dialog id="dlg-cfg">
+  <h3>Acesso ao GitHub</h3>
+  <p class="small">Cole o token de acesso pessoal (fine-grained) com permissão de <b>Actions: leitura e escrita</b> e <b>Contents: leitura</b> no repositório <code>shorts-factory</code>. Ele fica salvo só neste navegador.</p>
+  <label for="tok">Token</label>
+  <input id="tok" type="password" autocomplete="off" placeholder="github_pat_...">
+  <div class="rod"><button class="b-cinza" id="cfg-sair" type="button">Apagar token</button><button class="b-verde" id="cfg-ok" type="button">Salvar</button></div>
+</dialog>
+
+<dialog id="dlg-troca">
+  <h3>Trocar Short</h3>
+  <p id="troca-info" class="small"></p>
+  <label class="op"><input type="radio" name="sub" value="refazer" checked><span><b>Refazer</b><br><span class="small">Mesmo momento da live, reeditado no formato atual.</span></span></label>
+  <label class="op"><input type="radio" name="sub" value="proximo"><span><b>Próximo melhor trecho</b><br><span class="small">O trecho de maior nota ainda não usado, do mesmo jogo.</span></span></label>
+  <p class="small">Nada é excluído agora: o substituto é enviado como privado e aparece aqui para você aprovar ou recusar (leva uns 15 min).</p>
+  <div class="rod"><button class="b-cinza" data-fechar type="button">Cancelar</button><button class="b-verde" id="troca-ok" type="button">Preparar substituto</button></div>
+</dialog>
+
+<dialog id="dlg-conf">
+  <h3 id="conf-tit"></h3>
+  <p id="conf-txt"></p>
+  <div class="rod"><button class="b-cinza" data-fechar type="button">Cancelar</button><button id="conf-ok" type="button"></button></div>
+</dialog>
+
+<script>
+{
+const DONO = "VitorSalzman", REPO = "shorts-factory", WF = "shorts.yml";
+const API = `https://api.github.com/repos/${DONO}/${REPO}`;
+const NOMES = { rdr2: "Red Dead", gtavi: "GTA VI" };
+const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const idOk = v => /^[\w-]{6,20}$/.test(String(v || "")) ? v : "";
+let token = "", estado = null, cal = { seq: ["rdr2", "gtavi"], inicio: "2026-12-11" }, timer = null;
+try { token = localStorage.getItem("sf_token") || ""; } catch (e) {}
+
+function msg(t, erro) { const m = $("#msg"); m.hidden = !t; m.textContent = t || ""; m.className = "aviso" + (erro ? " erro" : ""); }
+
+async function gh(path, opts = {}) {
+  const r = await fetch(API + path, { ...opts, headers: { Authorization: `Bearer ${token}`, Accept: opts.accept || "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
+  if (r.status === 401) throw new Error("Token inválido ou expirado. Clique em ⚙ e cole um token novo.");
+  if (r.status === 403 || r.status === 404) throw new Error("O token não tem acesso ao repositório shorts-factory (confira as permissões em ⚙).");
+  if (!r.ok) throw new Error(`GitHub respondeu ${r.status}`);
+  return r.status === 204 ? null : (opts.accept === "raw" ? r.text() : r.json());
+}
+
+async function carregar() {
+  if (!token) { msg("Para começar, clique em ⚙ e cole o seu token do GitHub."); $("#agenda").innerHTML = ""; return; }
+  try {
+    const [est, cfgTxt] = await Promise.all([
+      fetch(`${API}/contents/estado.json?ref=main&t=${Date.now()}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json" } }).then(r => { if (!r.ok) throw new Error(r.status === 401 ? "Token inválido ou expirado. Clique em ⚙." : "Não consegui ler o estado.json (confira o token em ⚙)."); return r.json(); }),
+      fetch(`${API}/contents/config.yaml?ref=main`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json" } }).then(r => r.ok ? r.text() : "")
+    ]);
+    estado = est;
+    const seq = cfgTxt.match(/sequencia:\s*\[([^\]]*)\]/), ini = cfgTxt.match(/\n\s*inicio:\s*"(\d{4}-\d{2}-\d{2})"/);
+    if (seq) cal.seq = seq[1].split(",").map(s => s.replace(/["'\s]/g, "")).filter(Boolean);
+    if (ini) cal.inicio = ini[1];
+    msg("");
+    desenhar();
+  } catch (e) { msg(e.message, true); }
+  execucoes();
+}
+
+function jogoDoDia(d) {
+  const [y, m, dd] = cal.inicio.split("-").map(Number);
+  const base = new Date(y, m - 1, dd), dia = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const n = Math.round((dia - base) / 864e5);
+  return n < 0 ? null : cal.seq[n % cal.seq.length];
+}
+const chave = (d, h) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T${h}`;
+const slotTxt = k => { const [d, h] = k.split("T"); const [y, m, dd] = d.split("-"); return `${dd}/${m} ${h}`; };
+
+function shortInfo(item) {
+  const reg = (estado.lives || {})[item.live] || {};
+  return (reg.shorts || []).find(s => s.youtube_id === item.youtube_id) || {};
+}
+
+function cartao(k, item, hora, passou, pendente) {
+  if (!item) return `<div class="slot vazio${passou ? " passou" : ""}">${esc(hora)} · ${passou ? "sem Short" : "vazio — aguardando live"}</div>`;
+  const id = idOk(item.youtube_id), inf = shortInfo(item);
+  const thumb = id ? `style="background-image:url('https://i.ytimg.com/vi/${id}/hqdefault.jpg')"` : "";
+  return `<div class="slot${passou ? " passou" : ""}">
+    <div class="thumb ${esc(item.jogo)}" ${thumb}>${esc(NOMES[item.jogo] || "")}</div>
+    <div class="txt">
+      <span class="hora">${esc(hora)}${inf.duracao ? " · " + esc(inf.duracao) + " s" : ""}</span>
+      <span class="tit"><span class="nota">${esc(item.nota)}</span> ${esc(item.titulo)}</span>
+      ${pendente ? `<span class="pend">Troca aguardando aprovação ↑</span>` : ""}
+      <div class="bts">
+        ${id ? `<a href="https://studio.youtube.com/video/${id}/edit" target="_blank" rel="noopener">Abrir no Studio</a>` : ""}
+        ${!passou && !pendente ? `<button class="b-cinza" data-trocar="${esc(k)}">🔁 Trocar</button>` : ""}
+      </div>
+    </div></div>`;
+}
+
+function desenhar() {
+  const ag = estado.agenda || {}, pend = estado.trocas_pendentes || {}, agora = new Date();
+  const linhas = [];
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(); d.setDate(d.getDate() + i);
+    const j = jogoDoDia(d); if (!j) continue;
+    const slots = ["08:00", "18:00"].map(h => {
+      const k = chave(d, h), [hh, mm] = h.split(":"); const dt = new Date(d); dt.setHours(+hh, +mm, 0, 0);
+      return cartao(k, ag[k], h, dt <= agora, !!pend[k]);
+    });
+    linhas.push(`<div class="dia"><div class="data ${esc(j)}"><b>${DIAS[d.getDay()]} ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}</b><span>${esc(NOMES[j] || j)}</span></div>${slots.join("")}</div>`);
+  }
+  $("#agenda").innerHTML = linhas.join("") || `<p class="small">Nada agendado.</p>`;
+
+  const ks = Object.keys(pend).sort();
+  $("#sec-trocas").hidden = !ks.length;
+  $("#trocas").innerHTML = ks.map(k => {
+    const a = pend[k].antigo, n = pend[k].novo, ida = idOk(a.youtube_id), idn = idOk(n.youtube_id);
+    return `<div class="dia"><div class="data ${esc(a.jogo)}"><b>${esc(slotTxt(k))}</b><span>${esc(NOMES[a.jogo] || "")}</span></div>
+      <div class="slot"><div class="txt"><span class="hora">Atual</span><span class="tit"><span class="nota">${esc(a.nota)}</span> ${esc(a.titulo)}</span>
+        <div class="bts">${ida ? `<a href="https://youtube.com/shorts/${ida}" target="_blank" rel="noopener">Assistir</a>` : ""}</div></div></div>
+      <div class="slot"><div class="txt"><span class="hora">Substituto (privado)</span><span class="tit"><span class="nota">${esc(n.nota)}</span> ${esc(n.titulo)}</span>
+        <div class="bts">${idn ? `<a href="https://youtube.com/shorts/${idn}" target="_blank" rel="noopener">Assistir</a>` : ""}
+        <button class="b-verde" data-aprovar="${esc(k)}">✅ Aprovar</button><button class="b-verm" data-recusar="${esc(k)}">❌ Recusar</button></div></div></div></div>`;
+  }).join("");
+
+  const regs = Object.values(estado.lives || {}).filter(r => !r.teste).sort((a, b) => String(b.analisada_em).localeCompare(String(a.analisada_em))).slice(0, 6);
+  $("#lives").innerHTML = regs.map(r => {
+    const usados = new Set((r.shorts || []).map(s => s.inicio));
+    const cands = [...(r.candidatos || [])].sort((a, b) => b.nota - a.nota);
+    return `<div class="live"><h3>${esc(r.titulo)}</h3>${cands.map(c => `<div class="cand${usados.has(c.inicio) ? "" : " nao"}"><span class="nota">${esc(c.nota)}</span><span>${usados.has(c.inicio) ? "✅ " : ""}${esc(c.titulo_ia || "")}</span></div>`).join("")}</div>`;
+  }).join("") || `<p class="small">Nenhuma live analisada ainda.</p>`;
+}
+
+async function execucoes() {
+  if (!token) return;
+  try {
+    const r = await gh("/actions/runs?per_page=6");
+    const runs = r.workflow_runs || [];
+    $("#execs").innerHTML = runs.map(x => {
+      const st = x.status !== "completed" ? ["rodando", "⏳ rodando"] : x.conclusion === "success" ? ["ok", "✔ concluída"] : ["falha", "✖ falhou"];
+      const quando = new Date(x.created_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      const tipo = x.event === "schedule" ? "automática" : "manual";
+      return `<div class="exec"><span class="st ${st[0]}">${st[1]}</span><span>${esc(quando)}</span><span class="small">${tipo}</span><a href="${esc(x.html_url)}" target="_blank" rel="noopener">ver detalhes</a></div>`;
+    }).join("") || `<p class="small">Nenhuma execução.</p>`;
+    const rodando = runs.some(x => x.status !== "completed");
+    clearTimeout(timer);
+    if (rodando) timer = setTimeout(carregar, 30000);
+  } catch (e) { $("#execs").innerHTML = `<p class="small">${esc(e.message)}</p>`; }
+}
+
+async function disparar(inputs, texto) {
+  if (!token) { abrirCfg(); return; }
+  try {
+    await gh(`/actions/workflows/${WF}/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main", inputs }) });
+    msg(texto);
+    setTimeout(carregar, 6000);
+  } catch (e) { msg(e.message, true); }
+}
+
+function confirmar(tit, txt, botao, classe, acao) {
+  $("#conf-tit").textContent = tit; $("#conf-txt").textContent = txt;
+  const b = $("#conf-ok"); b.textContent = botao; b.className = classe;
+  b.onclick = () => { $("#dlg-conf").close(); acao(); };
+  $("#dlg-conf").showModal();
+}
+
+function abrirCfg() { $("#tok").value = token; $("#dlg-cfg").showModal(); }
+$("#btn-cfg").addEventListener("click", abrirCfg);
+$("#cfg-ok").addEventListener("click", () => { token = $("#tok").value.trim(); try { localStorage.setItem("sf_token", token); } catch (e) {} $("#dlg-cfg").close(); carregar(); });
+$("#cfg-sair").addEventListener("click", () => { token = ""; try { localStorage.removeItem("sf_token"); } catch (e) {} $("#dlg-cfg").close(); carregar(); });
+document.querySelectorAll("[data-fechar]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
+
+$("#btn-ciclo").addEventListener("click", () => confirmar("Rodar ciclo agora?", "Procura lives novas no canal, gera os Shorts e agenda nos horários livres.", "Rodar", "b-verde",
+  () => disparar({ acao: "ciclo" }, "Ciclo iniciado. As execuções aparecem logo abaixo; a agenda atualiza quando terminar.")));
+$("#btn-textos").addEventListener("click", () => confirmar("Corrigir textos?", "Atualiza título e descrição de todos os Shorts ainda não publicados para o modelo atual.", "Atualizar", "b-verde",
+  () => disparar({ acao: "corrigir_textos" }, "Atualizando os textos no YouTube…")));
+
+let slotTroca = "";
+document.addEventListener("click", ev => {
+  const t = ev.target.closest("[data-trocar],[data-aprovar],[data-recusar]");
+  if (!t) return;
+  if (t.dataset.trocar) {
+    slotTroca = t.dataset.trocar;
+    const it = (estado.agenda || {})[slotTroca] || {};
+    $("#troca-info").textContent = `${slotTxt(slotTroca)} · atual: "${it.titulo || ""}" (nota ${it.nota ?? "?"})`;
+    $("#dlg-troca").showModal();
+  } else if (t.dataset.aprovar) {
+    const k = t.dataset.aprovar, p = estado.trocas_pendentes[k];
+    confirmar("Aprovar troca?", `O Short atual "${p.antigo.titulo}" será EXCLUÍDO do canal e "${p.novo.titulo}" será agendado para ${slotTxt(k)}.`, "Aprovar e excluir o atual", "b-verde",
+      () => disparar({ acao: "aprovar_troca", slot: slotTxt(k) }, "Aplicando a troca…"));
+  } else {
+    const k = t.dataset.recusar, p = estado.trocas_pendentes[k];
+    confirmar("Recusar troca?", `O substituto "${p.novo.titulo}" será excluído e o Short atual continua agendado.`, "Recusar", "b-verm",
+      () => disparar({ acao: "recusar_troca", slot: slotTxt(k) }, "Recusando a troca…"));
+  }
+});
+$("#troca-ok").addEventListener("click", () => {
+  const sub = document.querySelector("input[name=sub]:checked").value;
+  $("#dlg-troca").close();
+  disparar({ acao: "trocar", slot: slotTxt(slotTroca), substituto: sub }, `Preparando o substituto para ${slotTxt(slotTroca)}… Em ~15 min ele aparece em "Trocas aguardando sua aprovação".`);
+});
+
+carregar();
+}
+</script>
+</body>
+</html>
