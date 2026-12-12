@@ -192,6 +192,8 @@ async function carregar() {
 }
 
 function jogoDoDia(d) {
+  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  if (estado && estado.calendario_dias) return estado.calendario_dias[iso] || null;
   const [y, m, dd] = cal.inicio.split("-").map(Number);
   const base = new Date(y, m - 1, dd), dia = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const n = Math.round((dia - base) / 864e5);
