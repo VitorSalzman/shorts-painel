@@ -130,6 +130,22 @@ dialog input[type=password],dialog input[type=text]{width:100%;font-size:16px;pa
   <div class="rod"><button class="b-cinza" data-fechar type="button">Cancelar</button><button class="b-verde" id="troca-ok" type="button">Preparar substituto</button></div>
 </dialog>
 
+<dialog id="dlg-texto">
+  <h3>Texto do Short</h3>
+  <p id="texto-info" class="small"></p>
+  <label for="tx-tit">Título (frase)</label>
+  <input id="tx-tit" type="text" maxlength="70" placeholder="Ex.: Fugindo da polícia no pântano">
+  <p class="small">Vai ao ar como: <b id="tx-prev"></b></p>
+  <label for="tx-desc">Descrição</label>
+  <textarea id="tx-desc" rows="3" maxlength="300" style="width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0f1113;color:var(--ink)"></textarea>
+  <p class="small">As linhas da live completa e as hashtags são adicionadas automaticamente.</p>
+  <div class="rod">
+    <button class="b-cinza" data-fechar type="button">Cancelar</button>
+    <button class="b-cinza" id="tx-ia" type="button" title="A IA assiste o trecho e escreve título e descrição (~5 min)">✨ IA assiste e escreve</button>
+    <button class="b-verde" id="tx-ok" type="button">Salvar meu texto</button>
+  </div>
+</dialog>
+
 <dialog id="dlg-conf">
   <h3 id="conf-tit"></h3>
   <p id="conf-txt"></p>
@@ -202,6 +218,7 @@ function cartao(k, item, hora, passou, pendente) {
       <div class="bts">
         ${id ? `<a href="https://studio.youtube.com/video/${id}/edit" target="_blank" rel="noopener">Abrir no Studio</a>` : ""}
         ${!passou && !pendente ? `<button class="b-cinza" data-trocar="${esc(k)}"${ocupado ? " disabled" : ""}>🔁 Trocar</button>` : ""}
+        ${!passou && !pendente ? `<button class="b-cinza" data-texto="${esc(k)}"${ocupado ? " disabled" : ""}>✏️ Texto</button>` : ""}
       </div>
     </div></div>`;
 }
@@ -235,6 +252,7 @@ function desenhar() {
         <div class="bts">${ida ? `<a href="https://youtube.com/shorts/${ida}" target="_blank" rel="noopener">Assistir</a>` : ""}</div></div></div>
       <div class="slot"><div class="txt"><span class="hora">Substituto (privado)</span><span class="tit"><span class="nota">${esc(n.nota)}</span> ${esc(n.titulo)}</span>
         <div class="bts">${idn ? `<a href="https://youtube.com/shorts/${idn}" target="_blank" rel="noopener">Assistir</a>` : ""}
+        <button class="b-cinza" data-texto="${esc(k)}"${ocupado ? " disabled" : ""}>✏️ Texto</button>
         <button class="b-verde" data-aprovar="${esc(k)}"${ocupado ? " disabled" : ""}>✅ Aprovar</button><button class="b-verm" data-recusar="${esc(k)}"${ocupado ? " disabled" : ""}>❌ Recusar</button></div></div></div></div>`;
   }).join("");
 
@@ -314,11 +332,35 @@ $("#btn-ciclo").addEventListener("click", () => confirmar("Rodar ciclo agora?", 
 $("#btn-textos").addEventListener("click", () => confirmar("Corrigir textos?", "Atualiza título e descrição de todos os Shorts ainda não publicados para o modelo atual.", "Atualizar", "b-verde",
   () => disparar({ acao: "corrigir_textos" }, "Atualização dos textos no YouTube")));
 
-let slotTroca = "";
+let slotTroca = "", slotTexto = "", jogoTexto = "";
+const NOME_TITULO = { rdr2: "Red Dead Redemption II", gtavi: "GTA VI" };
+function previa() { $("#tx-prev").textContent = `${$("#tx-tit").value.trim().toUpperCase()} | ${NOME_TITULO[jogoTexto] || ""} #shorts`; }
+$("#tx-tit").addEventListener("input", previa);
+$("#tx-ok").addEventListener("click", () => {
+  const titulo = $("#tx-tit").value.trim(), descricao = $("#tx-desc").value.trim();
+  if (!titulo) { $("#tx-tit").focus(); return; }
+  $("#dlg-texto").close();
+  disparar({ acao: "editar_textos", slot: slotTxt(slotTexto), titulo, descricao }, `Atualização do texto de ${slotTxt(slotTexto)}`);
+});
+$("#tx-ia").addEventListener("click", () => {
+  $("#dlg-texto").close();
+  disparar({ acao: "retitular", slot: slotTxt(slotTexto) }, `IA assistindo e reescrevendo o texto de ${slotTxt(slotTexto)} (~5 min)`);
+});
 document.addEventListener("click", ev => {
-  const t = ev.target.closest("[data-trocar],[data-aprovar],[data-recusar]");
+  const t = ev.target.closest("[data-trocar],[data-aprovar],[data-recusar],[data-texto]");
   if (!t) return;
-  if (t.dataset.trocar) {
+  if (t.dataset.texto) {
+    slotTexto = t.dataset.texto;
+    const p = (estado.trocas_pendentes || {})[slotTexto];
+    const it = p ? p.novo : ((estado.agenda || {})[slotTexto] || {});
+    jogoTexto = (p ? p.antigo.jogo : it.jogo) || "";
+    const inf = p ? it : shortInfo(it);
+    $("#texto-info").textContent = `${slotTxt(slotTexto)}${p ? " · substituto aguardando aprovação" : ""}`;
+    $("#tx-tit").value = it.titulo || "";
+    $("#tx-desc").value = inf.descricao || it.descricao || "";
+    previa();
+    $("#dlg-texto").showModal();
+  } else if (t.dataset.trocar) {
     slotTroca = t.dataset.trocar;
     const it = (estado.agenda || {})[slotTroca] || {};
     $("#troca-info").textContent = `${slotTxt(slotTroca)} · atual: "${it.titulo || ""}" (nota ${it.nota ?? "?"})`;
