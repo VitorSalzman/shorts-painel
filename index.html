@@ -237,7 +237,7 @@ function desenhar() {
   for (let i = 0; i < 14; i++) {
     const d = new Date(); d.setDate(d.getDate() + i);
     const j = jogoDoDia(d); if (!j) continue;
-    const slots = ["08:00", "18:00"].map(h => {
+    const slots = (estado.horarios || ["08:00", "18:00"]).map(h => {
       const k = chave(d, h), [hh, mm] = h.split(":"); const dt = new Date(d); dt.setHours(+hh, +mm, 0, 0);
       return cartao(k, ag[k], h, dt <= agora, !!pend[k]);
     });
